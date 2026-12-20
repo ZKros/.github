@@ -1,0 +1,87 @@
+# Verificações de segurança compartilhadas por todos os projetos.
+# Num projeto, chame com:
+#
+#   jobs:
+#     seguranca:
+#       uses: ZKros/.github/.github/workflows/seguranca.yml@main
+#
+name: Segurança (reutilizável)
+
+on:
+  workflow_call:
+    inputs:
+      verificar-checklist:
+        description: Confere se o SECURITY.md responde a todos os itens do checklist.
+        type: boolean
+        default: true
+      npm-audit:
+        description: Roda npm audit quando o projeto tem package-lock.json.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  GITLEAKS_VERSION: 8.30.1
+  # SHA-256 do gitleaks_8.30.1_linux_x64.tar.gz publicado no GitHub: o binário só roda se bater.
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+
+jobs:
+  checklist:
+    name: Checklist no SECURITY.md
+    if: inputs.verificar-checklist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Baixa o checklist e o verificador
+        uses: actions/checkout@v7
+        with:
+          repository: ZKros/.github
+          ref: main
+          path: .checklist-seguranca
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node .checklist-seguranca/scripts/verificar-checklist.mjs .checklist-seguranca/CHECKLIST-SEGURANCA.md SECURITY.md
+
+  segredos:
+    name: Segredos no histórico do git
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # todo o histórico, não só o último commit
+          persist-credentials: false
+      - name: Instala o gitleaks
+        run: |
+          arquivo="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$arquivo" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$arquivo"
+          echo "${GITLEAKS_SHA256}  $arquivo" | sha256sum -c -
+          tar -xzf "$arquivo" gitleaks
+      - name: Procura segredos
+        # --redact: se achar algo, o log mostra onde, nunca o valor.
+        run: ./gitleaks git . --redact --no-banner --exit-code 1
+
+  dependencias:
+    name: Dependências com vulnerabilidade
+    if: inputs.npm-audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: npm audit
+        # Lê só o package-lock.json: não instala nada nem roda scripts de pacotes.
+        run: |
+          if [ -f package-lock.json ]; then
+            npm audit --audit-level=moderate
+          else
+            echo "Sem package-lock.json: nada a auditar."
+          fi
