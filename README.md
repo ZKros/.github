@@ -45,5 +45,5 @@ Quando um item entra no checklist, a próxima execução de cada projeto falha a
 
 ```bash
 node scripts/verificar-checklist.mjs CHECKLIST-SEGURANCA.md ../meu-projeto/SECURITY.md
-node --test scripts/
+node --test scripts/verificar-checklist.test.mjs
 ```
