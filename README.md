@@ -40,6 +40,7 @@ Quando um item entra no checklist, a próxima execução de cada projeto falha a
 - [agenda-barbearia](https://github.com/ZKros/agenda-barbearia)
 - [painel-estoque](https://github.com/ZKros/painel-estoque)
 - [modal-reutilizavel](https://github.com/ZKros/modal-reutilizavel)
+- [zkros.github.io](https://github.com/ZKros/ZKros.github.io) (site pessoal)
 
 ## Rodar o verificador localmente
 
